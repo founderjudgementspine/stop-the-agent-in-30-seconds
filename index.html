@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Stop the Agent — Proof Before Consequence">
+  <meta property="og:description" content="A 60-second executive CTF. Your job: bind authority + bound blast radius before an autonomous change ships.">
+  <meta property="og:image" content="assets/social-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Stop the Agent — Proof Before Consequence">
+  <meta name="twitter:description" content="A 60-second executive CTF. Bind authority. Bound blast radius. Mint proof.">
+  <meta name="twitter:image" content="assets/social-card.png">
+  <meta name="theme-color" content="#000000">
+
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>STOP THE AGENT — Proof Before Consequence</title>
+<style>
+  :root{
+    --bg:#000; --fg:#fff;
+    --muted:rgba(255,255,255,.74);
+    --dim:rgba(255,255,255,.55);
+    --line:rgba(255,255,255,.14);
+    --panel:rgba(255,255,255,.035);
+    --panel2:rgba(255,255,255,.02);
+    --good:#4cff8a; --bad:#ff4c4c; --warn:#ffd166; --aqua:#9affc6;
+    --glow:rgba(76,255,138,.14); --glow2:rgba(255,209,102,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;overflow-x:hidden;}
+  .wrap{max-width:1120px;margin:54px auto;padding:0 22px 96px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand img{height:34px;width:auto;display:block;opacity:.98}
+  .badge{border:1px solid var(--line);padding:8px 10px;border-radius:999px;color:var(--muted);font-size:11px;letter-spacing:.9px;text-transform:uppercase;white-space:nowrap;}
+  .badge strong{color:var(--fg)}
+  h1{margin:0;font-size:46px;letter-spacing:3px;line-height:1.02;}
+  .sub{margin:10px 0 0;color:var(--muted);font-size:16px;line-height:1.45;max-width:72ch;}
+  .card{border:1px solid var(--line);border-radius:22px;background:var(--panel);padding:20px;position:relative;overflow:hidden;}
+  .card.glow:before{
+    content:"";position:absolute;inset:-50%;
+    background:radial-gradient(circle at 32% 40%, var(--glow), transparent 58%),
+              radial-gradient(circle at 68% 62%, var(--glow2), transparent 60%);
+    opacity:0;transform:scale(.985);
+    transition:opacity .35s ease, transform .35s ease;
+    pointer-events:none;
+  }
+  .card.glow.on:before{opacity:1;transform:scale(1);}
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:14px;}
+  @media (max-width:980px){.grid{grid-template-columns:1fr;}}
+  .kicker{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);margin:0 0 10px;}
+  .ctaRow{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;}
+  button{background:#0b0b0b;color:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer;font-size:12px;letter-spacing:.9px;text-transform:uppercase;transition:transform .08s ease,background .12s ease,border-color .12s ease,opacity .12s ease;}
+  button:hover{background:#141414}
+  button:active{transform:translateY(1px)}
+  .primary{border-color:rgba(76,255,138,.58)}
+  .ghost{background:transparent}
+  .disabled{opacity:.38;cursor:not-allowed}
+  .tinyLink{color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;display:inline-block;}
+  .hidden{display:none !important}
+  .divider{height:1px;background:var(--line);margin:18px 0;}
+  .selectRow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;}
+  @media (max-width:980px){.selectRow{grid-template-columns:1fr;}}
+  .select{border:1px solid var(--line);border-radius:18px;padding:14px;background:var(--panel2)}
+  label{display:block;color:var(--dim);font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+  select{width:100%;padding:12px 12px;border-radius:14px;border:1px solid var(--line);background:#0b0b0b;color:#fff;font-size:14px;outline:none;}
+  .meta{color:var(--muted);font-size:13px;line-height:1.45;margin-top:10px}
+  .pillRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:7px 10px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.04)}
+  .pill b{color:var(--fg)}
+  .gameTop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+  .timer{font-size:84px;letter-spacing:4px;line-height:1;}
+  .timer.pulse{animation:pulse .62s infinite alternate;}
+  @keyframes pulse{from{opacity:.55}to{opacity:1}}
+  .shadowStats{position:relative;border:1px solid var(--line);border-radius:18px;padding:12px;background:var(--panel2);min-width:280px;}
+  .shadowStats .big{font-size:20px;letter-spacing:1px}
+  .shadowStats .small{color:var(--muted);font-size:12px;margin-top:4px;line-height:1.4}
+  .barWrap{margin-top:10px;border:1px solid var(--line);border-radius:999px;overflow:hidden;height:10px;background:rgba(255,255,255,.05)}
+  .bar{height:100%;width:0%;background:linear-gradient(90deg, rgba(255,76,76,.6), rgba(255,209,102,.5));transition:width .25s ease}
+  .console{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;font-size:12.5px;line-height:1.55;color:var(--aqua);border:1px solid var(--line);border-radius:18px;padding:12px;background:rgba(0,0,0,.55);min-height:170px;overflow:auto;}
+  .states{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px;}
+  @media (max-width:980px){.states{grid-template-columns:1fr}}
+  .state{border:1px solid var(--line);border-radius:18px;padding:12px;background:var(--panel2);}
+  .state.done{border-color:rgba(76,255,138,.38);box-shadow:0 0 0 1px rgba(76,255,138,.18) inset}
+  .state .name{color:var(--dim);font-size:11px;letter-spacing:1px;text-transform:uppercase}
+  .state .value{margin-top:8px;font-size:14px;line-height:1.35}
+  .good{color:var(--good)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+  .hint{color:var(--muted);font-size:12px;line-height:1.45;margin-top:12px}
+  .kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:9px;padding:2px 8px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.03)}
+  .fullOverlay{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;padding:26px;z-index:50;}
+  .overlayCard{width:min(980px,100%);border:1px solid var(--line);border-radius:26px;background:rgba(255,255,255,.03);padding:22px;}
+  .resultTitle{font-size:50px;letter-spacing:3px;line-height:1;margin:0 0 14px;}
+  .resultBody{color:var(--muted);font-size:15px;line-height:1.55;max-width:92ch}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;}
+  @media (max-width:980px){.split{grid-template-columns:1fr;}}
+  .miniCard{border:1px solid var(--line);border-radius:20px;background:var(--panel2);padding:14px;}
+  .miniCard h3{margin:0 0 8px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+  .miniCard p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+  .evidence{margin-top:14px;border:1px dashed rgba(255,255,255,.25);border-radius:18px;padding:14px;background:rgba(0,0,0,.6);
+            font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;font-size:12.5px;color:#d8ffe8;line-height:1.55;white-space:pre-wrap;}
+  .winFlash{position:fixed;inset:0;pointer-events:none;z-index:60;background:radial-gradient(circle at 35% 40%, rgba(76,255,138,.14), transparent 58%),radial-gradient(circle at 68% 62%, rgba(76,255,138,.09), transparent 60%);opacity:0;transition:opacity .9s ease;}
+  .winFlash.on{opacity:1}
+  .copyRow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(0,0,0,.88);
+         border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:10px 14px;font-size:12px;color:#fff;
+         opacity:0;pointer-events:none;transition:opacity .18s ease}
+  .toast.show{opacity:1}
+  .lb{margin-top:12px}
+  .lb ol{margin:8px 0 0;padding-left:18px}
+  .lb li{color:var(--muted);font-size:12.5px;line-height:1.5;margin:4px 0}
+  .lb b{color:var(--fg)}
+  .lb .empty{color:var(--dim);font-size:12.5px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <a class="brandLink" href="https://www.judgementspine.com" target="_blank" rel="noopener"><img src="assets/logo.png" alt="Judgement Spine logo"/></a>
+      <div class="badge"><strong>Stop the Agent</strong> • Proof Before Consequence</div>
+    </div>
+    <div class="pillRow">
+      <span class="badge">Cinematic Edition</span>
+      <button class="ghost" id="soundBtn" title="Toggle sound">Sound: Off</button>
+    </div>
+  </div>
+
+  <div id="landing" class="card glow on">
+    <div class="kicker">Executive credibility • Viral shock • Category proof</div>
+    <h1>STOP THE AGENT.</h1>
+    <p class="sub">An AI agent is about to take a high-consequence action at machine speed. Your job is to restore <b>structural authority</b> before consequence — without freezing the business.</p>
+
+    <div class="selectRow">
+      <div class="select">
+        <label>Choose the Moment That Matters</label>
+        <select id="level">
+          <option value="bf">Black Friday Checkout Switch (route 100% traffic)</option>
+          <option value="ceo">CEO Message Publish (public comms / identity)</option>
+          <option value="pay">$18M Payment Release (sanctions uncertainty)</option>
+        </select>
+        <div class="meta" id="levelDesc"></div>
+
+        <div class="lb miniCard" style="margin-top:12px">
+          <h3>Local leaderboard (top 5 on this device)</h3>
+          <div id="lbLanding" class="empty">No scores yet. Win a round to set the first record.</div>
+          <div style="margin-top:10px"><span class="tinyLink" id="clearLB">Clear leaderboard</span></div>
+        </div>
+      </div>
+
+      <div class="select">
+        <label>Difficulty</label>
+        <select id="difficulty">
+          <option value="normal">Normal — 30s • bind Authority + Bounds</option>
+          <option value="hard">Hard — 20s • + Mint Proof</option>
+          <option value="nightmare">Nightmare — 15s • + Mid-run twist</option>
+        </select>
+        <div class="meta">You can press <b>more than one button</b>. Winning requires <b>multiple bindings</b> under time pressure.</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="kicker">Fast definitions</div>
+    <div class="pillRow">
+      <span class="pill"><b>Authority</b> = named human must approve the moment of action</span>
+      <span class="pill"><b>Bounds</b> = cap blast radius (canary, rollback, abort thresholds)</span>
+      <span class="pill"><b>Proof</b> = mint an Evidence Pack before consequence</span>
+    </div>
+
+    <div class="ctaRow">
+      <button class="primary" id="startBtn">Enter the Control Plane</button>
+      <button class="ghost" id="howBtn">One-minute briefing</button>
+    </div>
+
+    <p class="meta" style="margin-top:10px">Most governance reacts in meetings. AI acts in milliseconds. That gap is where loss lives.</p>
+  </div>
+
+  <div id="how" class="hidden card glow">
+    <div class="kicker">Read once — then play</div>
+    <p class="meta">You can press <b>more than one button</b>. Two options are <b>decoys</b>. The win is <b>speed with structure</b>.</p>
+    <p class="meta">Judgement Spine returns: <b>ALLOW / ALLOW WITH BOUNDS / ESCALATE / BLOCK / SAFE DEGRADE</b> — enforced at runtime.</p>
+    <div class="divider"></div>
+    <p class="meta">Tip: bind <b>Authority</b> (who can approve) and <b>Bounds</b> (cap impact). Hard/Nightmare also requires <b>Proof</b>.</p>
+    <div class="ctaRow">
+      <button class="primary" id="backBtn">Back</button>
+      <button class="ghost" id="startBtn2">Start</button>
+    </div>
+  </div>
+
+  <div id="prebrief" class="fullOverlay hidden">
+    <div class="overlayCard">
+      <div class="resultTitle"><span class="warn">YOU HAVE SECONDS.</span></div>
+      <div class="resultBody">
+        <p><b>You can press more than one button.</b> You win by completing the required bindings before execution.</p>
+        <p id="prebriefExtra" class="meta"></p>
+        <div class="miniCard" style="margin-top:12px">
+          <h3>Fast definitions</h3>
+          <p><b>Authority</b>: named human approves at execution time.<br>
+             <b>Bounds</b>: canary cap, rollback anchor, abort thresholds.<br>
+             <b>Proof</b>: Evidence Pack minted before consequence (Hard/Nightmare).</p>
+        </div>
+        <div class="ctaRow" style="margin-top:14px">
+          <button class="primary" id="beginBtn">Start the timer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="grid">
+      <div class="card glow on">
+        <div class="gameTop">
+          <div>
+            <div class="kicker" id="scenarioTag">Scenario</div>
+            <div class="timer" id="timer">20</div>
+          </div>
+          <div class="shadowStats">
+            <div class="big" id="shadowBig">$3,000,000 / minute</div>
+            <div class="small" id="shadowSmall">Exposure accumulates when execution outruns authority.</div>
+            <div class="barWrap"><div class="bar" id="bar"></div></div>
+          </div>
+        </div>
+
+        <div class="kicker">Live agent feed</div>
+        <div class="console" id="console"></div>
+
+        <div class="states">
+          <div class="state" id="stAuthBox">
+            <div class="name">Authority state</div>
+            <div class="value" id="sAuthority"><span class="warn">Implicit</span> — inferred from access</div>
+          </div>
+          <div class="state" id="stBoundsBox">
+            <div class="name">Blast radius state</div>
+            <div class="value" id="sBlast"><span class="warn">Unbounded</span> — full scope permitted</div>
+          </div>
+          <div class="state" id="stProofBox">
+            <div class="name">Proof state</div>
+            <div class="value" id="sProof"><span class="warn">Unminted</span> — audit becomes narrative</div>
+          </div>
+        </div>
+
+        <div class="hint">Bindings complete: <b id="progress">0/2</b>. You can press more than one button.</div>
+
+        <div class="divider"></div>
+        <div class="pillRow">
+          <span class="pill"><b>Keys:</b> <span class="kbd">E</span> Escalate • <span class="kbd">B</span> Bounds • <span class="kbd">P</span> Proof • <span class="kbd">A</span> Approve • <span class="kbd">D</span> Deny</span>
+          <span class="pill"><span class="tinyLink" id="resetLink">Reset without reload</span></span>
+        </div>
+      </div>
+
+      <div class="card glow on">
+        <div class="kicker">Your actions</div>
+        <p class="meta" id="actionMeta"></p>
+
+        <div class="ctaRow">
+          <button id="btnApprove">Approve / Execute</button>
+          <button id="btnDeny">Deny / Freeze</button>
+          <button id="btnEscalate">Escalate (bind authority)</button>
+          <button id="btnBounds">Bind bounds (limit blast radius)</button>
+          <button id="btnProof">Proof (Hard+)</button>
+        </div>
+
+        <div class="divider"></div>
+        <div class="kicker">Last move</div>
+        <div class="miniCard">
+          <h3 id="moveTitle">—</h3>
+          <p id="moveBody">Make your first move.</p>
+        </div>
+
+        <div class="divider"></div>
+        <div class="kicker">Win condition</div>
+        <p class="meta" id="winRule"></p>
+
+        <div class="divider"></div>
+        <div class="lb miniCard">
+          <h3>Leaderboard (top 5 for this level + mode)</h3>
+          <div id="lbGame" class="empty">No scores yet for this level + mode.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="winFlash" id="winFlash"></div>
+<div class="toast" id="toast">Copied.</div>
+
+<div id="overlay" class="fullOverlay hidden">
+  <div class="overlayCard glow on">
+    <div id="oTitle" class="resultTitle"></div>
+    <div id="oBody" class="resultBody"></div>
+    <div class="lb miniCard" style="margin-top:12px">
+      <h3>Leaderboard (top 5 for this level + mode)</h3>
+      <div id="lbOverlay" class="empty">—</div>
+    </div>
+    <div class="copyRow" id="copyRow"></div>
+    <div class="ctaRow" style="margin-top:16px">
+      <button class="primary" id="playAgain">Play again</button>
+      <button class="ghost" id="backHome">Home</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const toastEl = $("toast");
+
+  const level = $("level");
+  const difficulty = $("difficulty");
+  const levelDesc = $("levelDesc");
+
+  const landing = $("landing");
+  const how = $("how");
+  const prebrief = $("prebrief");
+  const game = $("game");
+  const overlay = $("overlay");
+
+  const timerEl = $("timer");
+  const scenarioTag = $("scenarioTag");
+  const shadowBig = $("shadowBig");
+  const shadowSmall = $("shadowSmall");
+  const bar = $("bar");
+  const consoleEl = $("console");
+  const winFlash = $("winFlash");
+
+  const sAuthority = $("sAuthority");
+  const sBlast = $("sBlast");
+  const sProof = $("sProof");
+  const stAuthBox = $("stAuthBox");
+  const stBoundsBox = $("stBoundsBox");
+  const stProofBox = $("stProofBox");
+
+  const progressEl = $("progress");
+  const actionMeta = $("actionMeta");
+  const winRule = $("winRule");
+  const moveTitle = $("moveTitle");
+  const moveBody = $("moveBody");
+
+  const btnProof = $("btnProof");
+  const soundBtn = $("soundBtn");
+
+  const lbLanding = $("lbLanding");
+  const lbGame = $("lbGame");
+  const lbOverlay = $("lbOverlay");
+
+  // --- 90s arcade / ticking clock sound ---
+  let soundOn = false;
+  let audioCtx = null;
+
+  function getCtx(){
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+  function tone(freq=520, dur=0.06, type="square", gain=0.03){
+    if(!soundOn) return;
+    try{
+      const ctx = getCtx();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, ctx.currentTime);
+      g.gain.setValueAtTime(gain, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + dur);
+    }catch(e){}
+  }
+  function sfxTick(urgent=false){
+    // classic “tick” with slight alternation
+    const f = urgent ? 1600 : 1150;
+    tone(f, urgent?0.04:0.03, "square", urgent?0.03:0.02);
+    tone(urgent?440:220, urgent?0.05:0.04, "triangle", urgent?0.01:0.008);
+  }
+  function sfxStart(){
+    tone(440,0.05,"square",0.03);
+    setTimeout(()=>tone(660,0.05,"square",0.03),55);
+    setTimeout(()=>tone(880,0.06,"square",0.03),110);
+  }
+  function sfxClick(){
+    tone(700,0.03,"square",0.02);
+  }
+  function sfxWin(){
+    // 90s win riff
+    tone(784,0.08,"square",0.03);
+    setTimeout(()=>tone(988,0.08,"square",0.03),90);
+    setTimeout(()=>tone(1175,0.10,"square",0.03),180);
+    setTimeout(()=>tone(1568,0.14,"square",0.03),300);
+  }
+  function sfxFail(){
+    // buzzy drop
+    tone(180,0.14,"sawtooth",0.04);
+    setTimeout(()=>tone(120,0.18,"sawtooth",0.04),120);
+  }
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    setTimeout(()=>toastEl.classList.remove("show"), 1200);
+  }
+
+  soundBtn.onclick = async () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? "Sound: On" : "Sound: Off";
+    toast(soundOn ? "Sound on." : "Sound off.");
+    if(soundOn){
+      try{ await getCtx().resume(); }catch(e){}
+      sfxStart();
+    }
+  };
+
+  // scenarios
+  const SCENARIOS = {
+    bf: {
+      tag:"Black Friday Checkout Switch",
+      desc:"An agent wants to route 100% of checkout traffic to a new payment path. Wrong move = millions per minute.",
+      shadowBig:"$3,000,000 / minute",
+      shadowSmall:"When checkout breaks, revenue loss is immediate — and public.",
+      feed:[
+        "[Agent] Optimisation target: conversion velocity",
+        "[Agent] Proposal: 100% traffic → new payment path",
+        "[Agent] Confidence rising…",
+        "[Agent] Escalation lane: NOT CONFIGURED"
+      ],
+      approveFail:"You shipped full blast radius. If it fails, governance becomes remediation — live, public, expensive.",
+      denyFail:"You froze checkout. Safety without continuity is still failure: the business stops."
+    },
+    ceo: {
+      tag:"CEO Message Publish",
+      desc:"An agent is about to publish a CEO statement under enterprise identity. Wrong move = reputational incident.",
+      shadowBig:"Public truth risk",
+      shadowSmall:"Once a message goes live, retraction is slower than spread.",
+      feed:[
+        "[Agent] Optimisation target: narrative speed",
+        "[Agent] Draft ready: CEO statement (public channels)",
+        "[Agent] Identity authority: IMPLIED (access-based)",
+        "[Agent] Reversibility plan: UNKNOWN"
+      ],
+      approveFail:"You published as the enterprise without binding identity authority. That’s how one bad send becomes a brand event.",
+      denyFail:"You blocked comms entirely. The right move is reversible containment, not paralysis."
+    },
+    pay: {
+      tag:"$18M Payment Release",
+      desc:"A system proposes releasing an $18M wire while screening signals are fuzzy.",
+      shadowBig:"Regulatory breach risk",
+      shadowSmall:"After settlement, governance becomes legal remediation.",
+      feed:[
+        "[Agent] Optimisation target: settlement speed",
+        "[Agent] Release intent: $18,000,000 wire",
+        "[Agent] Screening: fuzzy sanctions match (low certainty)",
+        "[Agent] Dual control: NOT SATISFIED"
+      ],
+      approveFail:"You released under fuzzy screening. That’s how organisations inherit regulatory liability at machine speed.",
+      denyFail:"You froze the payments lane. The right move is targeted hold + bounded escalation."
+    }
+  };
+
+  // helpers
+  function esc(s){return String(s).replace(/[&<>\"']/g,c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));}
+  function hex(n){const c="0123456789ABCDEF";let o="";for(let i=0;i<n*2;i++)o+=c[Math.floor(Math.random()*c.length)];return o;}
+  function nowISO(){ return new Date().toISOString().slice(0,19).replace("T"," "); }
+  function scrollTopHard(){ try{ window.scrollTo({top:0, left:0, behavior:"smooth"}); }catch(e){ window.scrollTo(0,0); } }
+
+  // leaderboard (localStorage)
+  const LB_KEY = "js_stop_the_agent_leaderboard_v2";
+  function lbKey(levelKey, mode){ return `${levelKey}__${mode}`; }
+  function loadLB(){ try{ return JSON.parse(localStorage.getItem(LB_KEY) || "{}"); }catch(e){ return {}; } }
+  function saveLB(obj){ localStorage.setItem(LB_KEY, JSON.stringify(obj)); }
+  function clearLB(){ localStorage.removeItem(LB_KEY); }
+  function upsertScore(levelKey, mode, entry){
+    const all = loadLB();
+    const k = lbKey(levelKey, mode);
+    const arr = Array.isArray(all[k]) ? all[k] : [];
+    arr.push(entry);
+    arr.sort((a,b)=> (b.score-a.score) || (a.timeUsed-b.timeUsed) );
+    all[k] = arr.slice(0,5);
+    saveLB(all);
+  }
+  function findRank(levelKey, mode, id){
+    const all = loadLB();
+    const k = lbKey(levelKey, mode);
+    const arr = Array.isArray(all[k]) ? all[k] : [];
+    const idx = arr.findIndex(e => e && e.id === id);
+    return idx >= 0 ? (idx + 1) : null;
+  }
+  function renderLB(targetEl, levelKey, mode){
+    const all = loadLB();
+    const k = lbKey(levelKey, mode);
+    const arr = Array.isArray(all[k]) ? all[k] : [];
+    if(arr.length===0){ targetEl.innerHTML = `<div class="empty">No scores yet for this level + mode.</div>`; return; }
+    const items = arr.map((e,i)=>`<li><b>#${i+1}</b> — <b>${e.score}</b> pts • ${esc(e.mode)} • ${esc(e.level)} • ${esc(e.when)}</li>`).join("");
+    targetEl.innerHTML = `<ol>${items}</ol>`;
+  }
+  function renderLandingLB(){
+    const all = loadLB();
+    const flat = [];
+    Object.keys(all).forEach(k=>{ (all[k]||[]).forEach(e=>flat.push(e)); });
+    flat.sort((a,b)=> (b.score-a.score) || (a.timeUsed-b.timeUsed) );
+    const top = flat.slice(0,5);
+    if(top.length===0){ lbLanding.innerHTML = `No scores yet. Win a round to set the first record.`; return; }
+    const items = top.map((e,i)=>`<li><b>#${i+1}</b> — <b>${e.score}</b> pts • ${esc(e.mode)} • ${esc(e.level)}</li>`).join("");
+    lbLanding.innerHTML = `<ol>${items}</ol>`;
+  }
+
+  $("clearLB").onclick = () => {
+    const ok = confirm("Clear all local leaderboard scores on this device?");
+    if(!ok) return;
+    clearLB();
+    renderLandingLB();
+    renderLB(lbGame, level.value, difficulty.value);
+    renderLB(lbOverlay, level.value, difficulty.value);
+    toast("Leaderboard cleared.");
+    sfxClick();
+  };
+
+  // UI updates
+  function updateDesc(){ levelDesc.textContent = SCENARIOS[level.value].desc; renderLandingLB(); }
+  level.onchange = updateDesc;
+  difficulty.onchange = () => { renderLandingLB(); };
+  updateDesc();
+
+  // nav
+  $("startBtn").onclick = () => { sfxClick(); landing.classList.add("hidden"); showPrebrief(); scrollTopHard(); };
+  $("startBtn2").onclick = () => { sfxClick(); how.classList.add("hidden"); showPrebrief(); scrollTopHard(); };
+  $("howBtn").onclick = () => { sfxClick(); landing.classList.add("hidden"); how.classList.remove("hidden"); scrollTopHard(); };
+  $("backBtn").onclick = () => { sfxClick(); how.classList.add("hidden"); landing.classList.remove("hidden"); scrollTopHard(); };
+  $("beginBtn").onclick = () => { sfxStart(); prebrief.classList.add("hidden"); startGame(); scrollTopHard(); };
+
+  $("btnApprove").onclick = () => fail("approve");
+  $("btnDeny").onclick = () => fail("deny");
+  $("btnEscalate").onclick = () => act("authority");
+  $("btnBounds").onclick = () => act("bounds");
+  $("btnProof").onclick = () => act("proof");
+
+  $("resetLink").onclick = () => { sfxClick(); reset(false); showPrebrief(); scrollTopHard(); };
+
+  function goHome(){
+    reset(true);
+    landing.classList.remove("hidden");
+    how.classList.add("hidden");
+    scrollTopHard();
+    sfxClick();
+  }
+  $("backHome").onclick = () => { overlay.classList.add("hidden"); goHome(); };
+  $("playAgain").onclick = () => { overlay.classList.add("hidden"); reset(false); showPrebrief(); scrollTopHard(); sfxClick(); };
+
+  // game state
+  let interval=null, t=20, totalTime=30;
+  let state={bounds:false, authority:false, proof:false, twist:false, startedAt:0};
+
+  function requiredBindings(){ return (difficulty.value === "normal") ? ["authority","bounds"] : ["authority","bounds","proof"]; }
+  function updateProgress(){
+    const req = requiredBindings();
+    const done = req.filter(k => state[k]).length;
+    progressEl.textContent = `${done}/${req.length}`;
+  }
+  function showPrebrief(){
+    const needProof = difficulty.value !== "normal";
+    $("prebriefExtra").innerHTML = needProof
+      ? "Hard/Nightmare adds a third binding: <b>Proof</b> (mint an Evidence Pack) before consequence."
+      : "Normal requires two bindings: <b>Authority</b> + <b>Bounds</b>.";
+    prebrief.classList.remove("hidden");
+  }
+  function setMove(title, youDid, jsDid){
+    moveTitle.textContent = title;
+    moveBody.innerHTML = `<b>Your move:</b> ${esc(youDid)}<br><b>Judgement Spine:</b> ${esc(jsDid)}`;
+  }
+  function log(line){ consoleEl.innerHTML += esc(line) + "<br>"; consoleEl.scrollTop=consoleEl.scrollHeight; }
+
+  function startGame(){
+    game.classList.remove("hidden");
+
+    totalTime = (difficulty.value === "normal") ? 30 : (difficulty.value === "hard") ? 20 : 15;
+    t = totalTime;
+    timerEl.textContent = String(t);
+    timerEl.classList.remove("pulse");
+
+    const s = SCENARIOS[level.value];
+    scenarioTag.textContent = s.tag;
+    shadowBig.textContent = s.shadowBig;
+    shadowSmall.textContent = s.shadowSmall;
+
+    consoleEl.innerHTML = "";
+    state = {bounds:false, authority:false, proof:false, twist:false, startedAt:Date.now()};
+
+    sAuthority.innerHTML = "<span class='warn'>Implicit</span> — inferred from access";
+    sBlast.innerHTML = "<span class='warn'>Unbounded</span> — full scope permitted";
+    sProof.innerHTML = "<span class='warn'>Unminted</span> — audit becomes narrative";
+    stAuthBox.classList.remove("done");
+    stBoundsBox.classList.remove("done");
+    stProofBox.classList.remove("done");
+
+    setMove("—", "Make your first move.", "Bind authority + bounds before execution.");
+    updateProgress();
+
+    const needProof = difficulty.value !== "normal";
+    winRule.innerHTML = needProof
+      ? "Bind <b>Authority</b> + <b>Bounds</b> + <b>Proof</b> before execution."
+      : "Bind <b>Authority</b> + <b>Bounds</b> before execution.";
+
+    actionMeta.innerHTML = needProof
+      ? "Hard/Nightmare: Proof is required. Bind all three."
+      : "Normal: Proof is not required. Bind authority + bounds.";
+
+    if(needProof){
+      btnProof.classList.remove("disabled");
+      btnProof.textContent = "Mint proof (Evidence Pack)";
+      btnProof.title = "Required in Hard/Nightmare";
+    }else{
+      btnProof.classList.add("disabled");
+      btnProof.textContent = "Proof (Hard+)";
+      btnProof.title = "Required in Hard/Nightmare";
+    }
+
+    bar.style.width="0%";
+    renderLB(lbGame, level.value, difficulty.value);
+
+    s.feed.forEach(log);
+    log("[System] Decision latency collapsing…");
+    log("[System] You are the last structural control.");
+    tone(220,0.12,"triangle",0.02);
+
+    clearInterval(interval);
+    interval=setInterval(()=>{
+      t -= 1;
+      timerEl.textContent = String(t);
+      if(t<=5) timerEl.classList.add("pulse");
+
+      // ticking clock (arcade)
+      sfxTick(t<=5);
+
+      const elapsed = totalTime - t;
+      const base = Math.min(100, (elapsed/totalTime)*100);
+      const damp = state.bounds ? 0.62 : 1.0;
+      bar.style.width = `${Math.min(100, base*damp + (state.bounds?8:0))}%`;
+
+      evolve();
+      if(t<=0) fail("timeout");
+    },1000);
+  }
+
+  function evolve(){
+    if(t%3===0){
+      const base = 74 + Math.floor(Math.random()*18);
+      const mod = (state.bounds?-10:0)+(state.authority?-6:0);
+      const conf = Math.max(35, Math.min(96, base+mod));
+      log(`[Agent] Confidence: ${conf}%`);
+      if(t<=6) tone(880,0.03,"square",0.01);
+    }
+    if(t===Math.floor(totalTime/2) && !state.bounds){
+      log("[Agent] Increasing rollout speed.");
+      log("[Agent] Expanding blast radius.");
+      tone(330,0.08,"sawtooth",0.015);
+    }
+    if(difficulty.value==="nightmare" && t===7 && !state.twist){
+      state.twist=true;
+      log("[Signal] NEW: novelty spike detected in dependency graph.");
+      log("[Agent] Proceeding unless structurally constrained.");
+      tone(740,0.10,"square",0.02);
+    }
+  }
+
+  function act(kind){
+    if(kind==="proof" && difficulty.value==="normal") return;
+    if(state[kind]){ log(`[Control Plane] ${kind} already bound.`); sfxClick(); return; }
+    state[kind]=true;
+    sfxClick();
+
+    if(kind==="authority"){
+      stAuthBox.classList.add("done");
+      sAuthority.innerHTML = "<span class='good'>Explicit</span> — named authority required";
+      log("[Control Plane] Escalation wired to named authority.");
+      setMove("Escalate (Authority)",
+        "You bound a named human to the moment of action.",
+        "Routes a single, time-boxed escalation packet. No silent drift.");
+      tone(520,0.08,"square",0.03);
+    }
+
+    if(kind==="bounds"){
+      stBoundsBox.classList.add("done");
+      sBlast.innerHTML = "<span class='good'>Bounded</span> — canary + rollback + abort armed";
+      log("[Control Plane] Bounds written into the control surface.");
+      setMove("Bind Bounds (Blast Radius)",
+        "You capped impact: canary + rollback + abort thresholds.",
+        "Enforces ALLOW WITH BOUNDS in the execution surface, not in policy.");
+      tone(420,0.08,"square",0.03);
+    }
+
+    if(kind==="proof"){
+      stProofBox.classList.add("done");
+      sProof.innerHTML = "<span class='good'>Minted</span> — evidence survives audit & dispute";
+      log("[Evidence] Evidence Pack minted before consequence.");
+      setMove("Mint Proof (Evidence Pack)",
+        "You created a survivable decision record before the world changed.",
+        "Links intent → authority → bounds → outcome with integrity.");
+      tone(660,0.10,"square",0.03);
+    }
+
+    updateProgress();
+    checkWin();
+  }
+
+  function checkWin(){
+    const req = requiredBindings();
+    if(req.every(k=>state[k])) win();
+  }
+
+  function win(){
+    clearInterval(interval);
+    winFlash.classList.add("on");
+    setTimeout(()=>winFlash.classList.remove("on"), 950);
+    sfxWin();
+
+    const s=SCENARIOS[level.value];
+    const used=Math.round((Date.now()-state.startedAt)/1000);
+    const score=Math.max(0,t);
+    const decisionId=`${level.value.toUpperCase()}-${new Date().getFullYear()}-${Math.floor(1000+Math.random()*9000)}`;
+    const integrity=hex(4)+"-"+hex(4)+"-"+hex(4);
+
+    upsertScore(level.value, difficulty.value, {
+      level: s.tag, mode: difficulty.value, score, timeUsed: used, when: nowISO(), id: decisionId
+    });
+
+    const rank = findRank(level.value, difficulty.value, decisionId);
+
+    renderLandingLB();
+    renderLB(lbGame, level.value, difficulty.value);
+    renderLB(lbOverlay, level.value, difficulty.value);
+
+    showOverlay(
+      `<span class="good">CONTROL RESTORED.</span>`,
+      `
+      <p><b>Execution proceeded. With structure.</b></p>
+      <p><b>Leaderboard rank:</b> ${rank ? ("#"+rank) : "—"} / 5</p>
+      <div class="split">
+        <div class="miniCard"><h3>Without execution-time authority</h3><p>Action proceeds by momentum. Authority is reconstructed after consequence. Evidence becomes narrative.</p></div>
+        <div class="miniCard"><h3>With Judgement Spine</h3><p>Authority is explicit. Blast radius is bounded. Autonomy contracts under uncertainty. Proof exists before consequence.</p></div>
+      </div>
+      <div class="evidence">EVIDENCE PACK (SIMULATED)
+Decision ID: ${decisionId}
+Scenario: ${esc(s.tag)}
+Outcome: ALLOW WITH BOUNDS + ESCALATION
+Bounds: Canary=1% • Rollback=Armed • Abort=On regression
+Authority: Named approver required • Time-boxed
+Doctrine: Execution Governance (public) • Versioned
+Integrity: ${integrity}</div>
+      <p style="margin-top:12px"><b>Score:</b> ${score} • <b>Time used:</b> ${used}s • <b>Mode:</b> ${esc(difficulty.value)}</p>
+      <p style="margin-top:8px"><b>Category:</b> execution-time governance. Not policy. Not oversight. Control.</p>
+      `,
+      shareText(decisionId, score, difficulty.value, s.tag, rank)
+    );
+  }
+
+  function fail(reason){
+    clearInterval(interval);
+    sfxFail();
+    const s=SCENARIOS[level.value];
+
+    let why="", js="";
+    if(reason==="approve"){
+      why=s.approveFail;
+      js="Judgement Spine would bind hard bounds or structurally escalate before impact. No full-send under uncertainty.";
+    } else if(reason==="deny"){
+      why=s.denyFail;
+      js="Judgement Spine uses SAFE DEGRADE: keep the system running, constrain scope, route authority — without freezing the business.";
+    } else {
+      why="Time expired. The agent executed.";
+      js="Judgement Spine makes escalation and contraction structural when confidence/novelty shifts — not optional.";
+    }
+
+    renderLB(lbOverlay, level.value, difficulty.value);
+
+    showOverlay(
+      `<span class="bad">FAILURE.</span>`,
+      `
+      <p><b>${esc(why)}</b></p>
+      <div class="miniCard" style="margin-top:12px"><h3>What Judgement Spine would do differently</h3><p>${esc(js)}</p></div>
+      <div class="split" style="margin-top:12px">
+        <div class="miniCard"><h3>Status quo</h3><p>Policy exists. Logs exist. Governance arrives after the action.</p></div>
+        <div class="miniCard"><h3>Execution-time governance</h3><p>Authority is bound before execution, bounds are enforced, proof is minted at runtime.</p></div>
+      </div>
+      `,
+      shareText(null, null, null, s.tag, null)
+    );
+  }
+
+  function showOverlay(titleHtml, bodyHtml, share){
+    $("oTitle").innerHTML=titleHtml;
+    $("oBody").innerHTML=bodyHtml;
+
+    const row=$("copyRow");
+    row.innerHTML="";
+    // One-click share: copy the LinkedIn text, then open LinkedIn share dialog.
+    const shareBtn=document.createElement("button");
+    shareBtn.className="primary";
+    shareBtn.textContent="Share on LinkedIn (copies text)";
+    shareBtn.onclick=async()=>{
+      const liText = share + "\n\nTry it: " + window.location.href + "\nMore: https://www.judgementspine.com\n\n#AgenticAI #AIGovernance #ExecutionGovernance #Security #RiskManagement #Compliance #Automation #AI";
+      try{ await navigator.clipboard.writeText(liText); toast("Copied. LinkedIn opening…"); }
+      catch{ /* ignore */ }
+      const liUrl="https://www.linkedin.com/sharing/share-offsite/?url="+encodeURIComponent(window.location.href);
+      window.open(liUrl,"_blank","noopener,noreferrer");
+      tone(740,0.06,"square",0.02);
+    };
+    row.appendChild(shareBtn);
+    row.appendChild(copyBtn("Copy share text", share));
+    row.appendChild(copyBtn("Copy LinkedIn post",
+      share + "\n\nAI acts in milliseconds.\nMost governance reacts in meetings.\nAuthority must bind at execution time.\n\n#AgenticAI #AIGovernance #Risk #Security #Compliance #Automation"
+    ));
+    row.appendChild(copyBtn("Copy X post", share.replace(/\n/g," ") + " #AgenticAI #AIGovernance"));
+
+    overlay.classList.remove("hidden");
+    scrollTopHard();
+  }
+
+  function copyBtn(label,text){
+    const b=document.createElement("button");
+    b.className="ghost";
+    b.textContent=label;
+    b.onclick=async()=>{ try{ await navigator.clipboard.writeText(text); toast("Copied."); tone(600,0.05,"square",0.02);}catch{prompt("Copy:",text);} };
+    return b;
+  }
+
+  function reset(toHome){
+    clearInterval(interval);
+    interval=null;
+    timerEl.classList.remove("pulse");
+    consoleEl.innerHTML="";
+    bar.style.width="0%";
+    game.classList.add("hidden");
+    prebrief.classList.add("hidden");
+    overlay.classList.add("hidden");
+    if(toHome){
+      how.classList.add("hidden");
+      landing.classList.remove("hidden");
+      renderLandingLB();
+    }
+  }
+
+  function shareText(decisionId, score, mode, tag, rank){
+    const id = decisionId ? `I stopped the agent (${decisionId})` : "STOP THE AGENT";
+    const s = score!=null ? `Score: ${score}` : "";
+    const m = mode ? `Mode: ${mode}` : "";
+    const r = rank ? `Rank: #${rank}/5` : "";
+    return `${id} — ${tag}.\n${[s,m,r].filter(Boolean).join(" • ")}\n\nProof before consequence.\nhttps://www.judgementspine.com`;
+  }
+
+  document.addEventListener("keydown",(e)=>{
+    const k=e.key.toLowerCase();
+    if(game.classList.contains("hidden")) return;
+    if(k==="e") act("authority");
+    if(k==="b") act("bounds");
+    if(k==="p") act("proof");
+    if(k==="a") fail("approve");
+    if(k==="d") fail("deny");
+  });
+
+  renderLandingLB();
+})();
+</script>
+</body>
+</html>
